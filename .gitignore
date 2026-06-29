@@ -1,0 +1,21 @@
+# Local Terraform working dir and plugins
+.terraform/
+.terraform.tfstate.lock.info
+
+# State files must never be committed (remote backend holds the real state)
+*.tfstate
+*.tfstate.*
+
+# Saved plans and CI artifacts
+*.tfplan
+plan.cache
+plan.json
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Local secrets / env helpers
+env.ps1
+.env
+*.auto.tfvars

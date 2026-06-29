@@ -1,0 +1,52 @@
+# GitLab CI — the production pipeline (GitLab is the system of record).
+# Flow: validate -> plan -> apply, where apply is a manual gate a human clicks.
+# A mirror of the validate stage runs on GitHub Actions (.github/workflows/).
+image:
+  name: registry.gitlab.com/gitlab-org/terraform-images/stable:latest
+
+variables:
+  TF_ROOT: ${CI_PROJECT_DIR}/terraform   # where the .tf files live
+  TF_STATE_NAME: okta-teams              # name of the GitLab-managed state
+
+cache:
+  key: "okta-feature-teams"
+  paths:
+    - ${TF_ROOT}/.terraform
+
+stages:
+  - validate
+  - plan
+  - apply
+
+default:
+  retry:
+    max: 2
+    when: runner_system_failure
+
+before_script:
+  - cd ${TF_ROOT}
+  - gitlab-terraform init
+
+validate:
+  stage: validate
+  script:
+    - gitlab-terraform validate
+
+plan:
+  stage: plan
+  script:
+    - gitlab-terraform plan
+    - gitlab-terraform plan-json
+  artifacts:
+    paths:
+      - ${TF_ROOT}/plan.cache        # the binary plan, reused by apply
+    reports:
+      terraform: ${TF_ROOT}/plan.json  # shows the diff in the MR
+
+apply:
+  stage: apply
+  script:
+    - gitlab-terraform apply         # applies the saved plan.cache
+  dependencies:
+    - plan
+  when: manual                       # the gate: a human clicks to apply
